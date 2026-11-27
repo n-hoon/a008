@@ -1,0 +1,329 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Anonymous youth profile holding randomly assigned nickname, default nature avatar, worry tags, and mission progress without any PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nickname": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 36
+        },
+        "avatarId": {
+          "type": "string",
+          "enum": ["cloud", "forest", "wave", "moon", "leaf", "star", "dawn", "pebble"]
+        },
+        "avatarTone": {
+          "type": "string",
+          "enum": ["sage", "mist", "sand", "dusk", "clay", "moss"]
+        },
+        "preferredTags": {
+          "type": "array",
+          "description": "Up to 5 selected worry tags for matching."
+        },
+        "completedMissions": {
+          "type": "array",
+          "description": "Up to 30 completed daily mission identifiers."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "nickname", "avatarId", "avatarTone", "preferredTags", "completedMissions", "createdAt", "updatedAt"]
+    },
+    "WorryPost": {
+      "title": "WorryPost",
+      "description": "Public anonymous worry board post with topic tags and optional real-time empathy chat availability.",
+      "type": "object",
+      "properties": {
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorNickname": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 36
+        },
+        "authorAvatarId": {
+          "type": "string",
+          "enum": ["cloud", "forest", "wave", "moon", "leaf", "star", "dawn", "pebble"]
+        },
+        "authorAvatarTone": {
+          "type": "string",
+          "enum": ["sage", "mist", "sand", "dusk", "clay", "moss"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "content": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1500
+        },
+        "tags": {
+          "type": "array",
+          "description": "1 to 4 worry topic tags."
+        },
+        "mood": {
+          "type": "string",
+          "enum": ["heavy", "anxious", "lonely", "hopeful"]
+        },
+        "openToChat": {
+          "type": "boolean"
+        },
+        "empathyCount": {
+          "type": "integer"
+        },
+        "replyCount": {
+          "type": "integer"
+        },
+        "lastReplyId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["authorUid", "authorNickname", "authorAvatarId", "authorAvatarTone", "title", "content", "tags", "mood", "openToChat", "empathyCount", "replyCount", "lastReplyId", "visibility", "createdAt", "updatedAt"]
+    },
+    "WorryReply": {
+      "title": "WorryReply",
+      "description": "Supportive anonymous reply attached to a worry post.",
+      "type": "object",
+      "properties": {
+        "postId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorNickname": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 36
+        },
+        "authorAvatarId": {
+          "type": "string",
+          "enum": ["cloud", "forest", "wave", "moon", "leaf", "star", "dawn", "pebble"]
+        },
+        "authorAvatarTone": {
+          "type": "string",
+          "enum": ["sage", "mist", "sand", "dusk", "clay", "moss"]
+        },
+        "content": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 600
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["postId", "authorUid", "authorNickname", "authorAvatarId", "authorAvatarTone", "content", "visibility", "createdAt"]
+    },
+    "PostEmpathy": {
+      "title": "PostEmpathy",
+      "description": "Per-user empathy marker on a worry post.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "createdAt"]
+    },
+    "ChatRoom": {
+      "title": "ChatRoom",
+      "description": "1:1 real-time anonymous empathy chat room connecting two youth with overlapping worry tags.",
+      "type": "object",
+      "properties": {
+        "postId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sharedTags": {
+          "type": "array",
+          "description": "1 to 4 shared worry topic tags."
+        },
+        "initiatorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "initiatorNickname": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 36
+        },
+        "initiatorAvatarId": {
+          "type": "string",
+          "enum": ["cloud", "forest", "wave", "moon", "leaf", "star", "dawn", "pebble"]
+        },
+        "initiatorAvatarTone": {
+          "type": "string",
+          "enum": ["sage", "mist", "sand", "dusk", "clay", "moss"]
+        },
+        "peerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "peerNickname": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 36
+        },
+        "peerAvatarId": {
+          "type": "string",
+          "enum": ["cloud", "forest", "wave", "moon", "leaf", "star", "dawn", "pebble"]
+        },
+        "peerAvatarTone": {
+          "type": "string",
+          "enum": ["sage", "mist", "sand", "dusk", "clay", "moss"]
+        },
+        "participantUids": {
+          "type": "array",
+          "description": "Strictly 2 participant UIDs."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "closed"]
+        },
+        "lastMessage": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["postId", "sharedTags", "initiatorUid", "initiatorNickname", "initiatorAvatarId", "initiatorAvatarTone", "peerUid", "peerNickname", "peerAvatarId", "peerAvatarTone", "participantUids", "status", "lastMessage", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Real-time message sent within an anonymous 1:1 empathy chat room.",
+      "type": "object",
+      "properties": {
+        "roomId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderNickname": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 36
+        },
+        "senderAvatarId": {
+          "type": "string",
+          "enum": ["cloud", "forest", "wave", "moon", "leaf", "star", "dawn", "pebble"]
+        },
+        "senderAvatarTone": {
+          "type": "string",
+          "enum": ["sage", "mist", "sand", "dusk", "clay", "moss"]
+        },
+        "participantUids": {
+          "type": "array",
+          "description": "Strictly 2 participant UIDs matching parent chatRoom."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["roomId", "senderUid", "senderNickname", "senderAvatarId", "senderAvatarTone", "participantUids", "text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private anonymous profile document keyed by auth uid."
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/WorryPost" },
+      "description": "Public anonymous worry board posts."
+    },
+    "/posts/{postId}/replies/{replyId}": {
+      "schema": { "$ref": "#/entities/WorryReply" },
+      "description": "Public supportive replies on a worry post."
+    },
+    "/posts/{postId}/empathies/{userId}": {
+      "schema": { "$ref": "#/entities/PostEmpathy" },
+      "description": "Per-user empathy markers on a worry post."
+    },
+    "/chatRooms/{roomId}": {
+      "schema": { "$ref": "#/entities/ChatRoom" },
+      "description": "Private 1:1 anonymous empathy chat rooms."
+    },
+    "/chatRooms/{roomId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Real-time messages inside an anonymous 1:1 chat room."
+    }
+  }
+}

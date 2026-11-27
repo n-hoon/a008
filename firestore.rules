@@ -1,0 +1,333 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidAvatarId(val) {
+      return val is string && val in ['cloud', 'forest', 'wave', 'moon', 'leaf', 'star', 'dawn', 'pebble'];
+    }
+
+    function isValidAvatarTone(val) {
+      return val is string && val in ['sage', 'mist', 'sand', 'dusk', 'clay', 'moss'];
+    }
+
+    function isValidMood(val) {
+      return val is string && val in ['heavy', 'anxious', 'lonely', 'hopeful'];
+    }
+
+    function isValidTagList(tags, minLen, maxLen) {
+      return tags is list
+        && tags.size() >= minLen
+        && tags.size() <= maxLen
+        && tags.hasOnly(['대인관계', '취업·진로', '수면·생활리듬', '무기력·우울', '가족·주거', '은둔·외출연습', '자존감', '경제적부담']);
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'nickname', 'avatarId', 'avatarTone', 'preferredTags', 'completedMissions', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'nickname', 'avatarId', 'avatarTone', 'preferredTags', 'completedMissions', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.nickname is string && data.nickname.size() >= 2 && data.nickname.size() <= 36
+        && isValidAvatarId(data.avatarId)
+        && isValidAvatarTone(data.avatarTone)
+        && isValidTagList(data.preferredTags, 0, 5)
+        && data.completedMissions is list
+        && data.completedMissions.size() <= 30
+        && (data.completedMissions.size() == 0 || (data.completedMissions[0] is string && data.completedMissions[0].size() <= 64))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorryPost(data) {
+      return data.keys().hasAll(['authorUid', 'authorNickname', 'authorAvatarId', 'authorAvatarTone', 'title', 'content', 'tags', 'mood', 'openToChat', 'empathyCount', 'replyCount', 'lastReplyId', 'visibility', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['authorUid', 'authorNickname', 'authorAvatarId', 'authorAvatarTone', 'title', 'content', 'tags', 'mood', 'openToChat', 'empathyCount', 'replyCount', 'lastReplyId', 'visibility', 'createdAt', 'updatedAt'])
+        && isValidId(data.authorUid)
+        && data.authorNickname is string && data.authorNickname.size() >= 2 && data.authorNickname.size() <= 36
+        && isValidAvatarId(data.authorAvatarId)
+        && isValidAvatarTone(data.authorAvatarTone)
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 80
+        && data.content is string && data.content.size() >= 5 && data.content.size() <= 1500
+        && isValidTagList(data.tags, 1, 4)
+        && isValidMood(data.mood)
+        && data.openToChat is bool
+        && data.empathyCount is int && data.empathyCount >= 0
+        && data.replyCount is int && data.replyCount >= 0
+        && data.lastReplyId is string && data.lastReplyId.size() <= 128
+        && data.visibility == 'public'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorryReply(data, postId) {
+      return data.keys().hasAll(['postId', 'authorUid', 'authorNickname', 'authorAvatarId', 'authorAvatarTone', 'content', 'visibility', 'createdAt'])
+        && data.keys().hasOnly(['postId', 'authorUid', 'authorNickname', 'authorAvatarId', 'authorAvatarTone', 'content', 'visibility', 'createdAt'])
+        && isValidId(data.postId)
+        && data.postId == postId
+        && isValidId(data.authorUid)
+        && data.authorUid == request.auth.uid
+        && data.authorNickname is string && data.authorNickname.size() >= 2 && data.authorNickname.size() <= 36
+        && isValidAvatarId(data.authorAvatarId)
+        && isValidAvatarTone(data.authorAvatarTone)
+        && data.content is string && data.content.size() >= 2 && data.content.size() <= 600
+        && data.visibility == 'public'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPostEmpathy(data) {
+      return data.keys().hasAll(['uid', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'createdAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    function isValidChatRoom(data) {
+      return data.keys().hasAll(['postId', 'sharedTags', 'initiatorUid', 'initiatorNickname', 'initiatorAvatarId', 'initiatorAvatarTone', 'peerUid', 'peerNickname', 'peerAvatarId', 'peerAvatarTone', 'participantUids', 'status', 'lastMessage', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['postId', 'sharedTags', 'initiatorUid', 'initiatorNickname', 'initiatorAvatarId', 'initiatorAvatarTone', 'peerUid', 'peerNickname', 'peerAvatarId', 'peerAvatarTone', 'participantUids', 'status', 'lastMessage', 'createdAt', 'updatedAt'])
+        && isValidId(data.postId)
+        && isValidTagList(data.sharedTags, 1, 4)
+        && isValidId(data.initiatorUid)
+        && data.initiatorNickname is string && data.initiatorNickname.size() >= 2 && data.initiatorNickname.size() <= 36
+        && isValidAvatarId(data.initiatorAvatarId)
+        && isValidAvatarTone(data.initiatorAvatarTone)
+        && isValidId(data.peerUid)
+        && data.peerNickname is string && data.peerNickname.size() >= 2 && data.peerNickname.size() <= 36
+        && isValidAvatarId(data.peerAvatarId)
+        && isValidAvatarTone(data.peerAvatarTone)
+        && data.participantUids is list
+        && data.participantUids.size() == 2
+        && isValidId(data.participantUids[0])
+        && isValidId(data.participantUids[1])
+        && data.initiatorUid in data.participantUids
+        && data.peerUid in data.participantUids
+        && data.initiatorUid != data.peerUid
+        && data.status in ['active', 'closed']
+        && data.lastMessage is string && data.lastMessage.size() <= 200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data, roomId) {
+      return data.keys().hasAll(['roomId', 'senderUid', 'senderNickname', 'senderAvatarId', 'senderAvatarTone', 'participantUids', 'text', 'createdAt'])
+        && data.keys().hasOnly(['roomId', 'senderUid', 'senderNickname', 'senderAvatarId', 'senderAvatarTone', 'participantUids', 'text', 'createdAt'])
+        && isValidId(data.roomId)
+        && data.roomId == roomId
+        && isValidId(data.senderUid)
+        && data.senderUid == request.auth.uid
+        && data.senderNickname is string && data.senderNickname.size() >= 2 && data.senderNickname.size() <= 36
+        && isValidAvatarId(data.senderAvatarId)
+        && isValidAvatarTone(data.senderAvatarTone)
+        && data.participantUids is list
+        && data.participantUids.size() == 2
+        && request.auth.uid in data.participantUids
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 500
+        && data.createdAt is timestamp;
+    }
+
+    // 3. Collection Rules
+
+    // Private Anonymous User Profiles (Zero PII)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['nickname', 'avatarId', 'avatarTone', 'preferredTags', 'completedMissions', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(userId) && isOwner(userId);
+    }
+
+    // Public Anonymous Worry Board
+    match /posts/{postId} {
+      allow get: if isValidId(postId) && existing().visibility == 'public';
+      allow list: if resource.data.visibility == 'public';
+
+      allow create: if isVerifiedUser()
+        && isValidId(postId)
+        && isValidWorryPost(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().empathyCount == 0
+        && incoming().replyCount == 0
+        && incoming().lastReplyId == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(postId)
+        && isValidWorryPost(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action A: Author edits post content or chat availability
+          (
+            isOwner(existing().authorUid)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'tags', 'mood', 'openToChat', 'updatedAt'])
+          )
+          // Action B: Atomic Empathy +1 paired with empathy marker creation
+          || (
+            incoming().empathyCount == existing().empathyCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['empathyCount', 'updatedAt'])
+            && existsAfter(/databases/$(database)/documents/posts/$(postId)/empathies/$(request.auth.uid))
+          )
+          // Action C: Atomic Empathy -1 paired with empathy marker deletion
+          || (
+            existing().empathyCount > 0
+            && incoming().empathyCount == existing().empathyCount - 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['empathyCount', 'updatedAt'])
+            && !existsAfter(/databases/$(database)/documents/posts/$(postId)/empathies/$(request.auth.uid))
+          )
+          // Action D: Atomic Reply +1 paired with reply creation
+          || (
+            isValidId(incoming().lastReplyId)
+            && incoming().replyCount == existing().replyCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['replyCount', 'lastReplyId', 'updatedAt'])
+            && existsAfter(/databases/$(database)/documents/posts/$(postId)/replies/$(incoming().lastReplyId))
+            && getAfter(/databases/$(database)/documents/posts/$(postId)/replies/$(incoming().lastReplyId)).data.authorUid == request.auth.uid
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(postId) && isOwner(existing().authorUid);
+
+      // Supportive Replies Subcollection
+      match /replies/{replyId} {
+        allow get: if isValidId(postId) && isValidId(replyId)
+          && existing().visibility == 'public'
+          && get(/databases/$(database)/documents/posts/$(postId)).data.visibility == 'public';
+        allow list: if resource.data.visibility == 'public';
+
+        allow create: if isVerifiedUser()
+          && isValidId(postId)
+          && isValidId(replyId)
+          && isValidWorryReply(incoming(), postId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/posts/$(postId))
+          && get(/databases/$(database)/documents/posts/$(postId)).data.visibility == 'public';
+
+        allow delete: if isVerifiedUser()
+          && isValidId(postId)
+          && isValidId(replyId)
+          && isOwner(existing().authorUid);
+      }
+
+      // Per-User Empathy Markers Subcollection
+      match /empathies/{userId} {
+        allow get: if isSignedIn() && isValidId(postId) && isValidId(userId) && isOwner(userId);
+        allow list: if isSignedIn() && resource.data.uid == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isValidId(postId)
+          && isValidId(userId)
+          && isOwner(userId)
+          && isValidPostEmpathy(incoming())
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/posts/$(postId));
+
+        allow delete: if isVerifiedUser()
+          && isValidId(postId)
+          && isValidId(userId)
+          && isOwner(userId)
+          && existing().uid == request.auth.uid;
+      }
+    }
+
+    // 1:1 Real-Time Anonymous Empathy Chat Rooms
+    match /chatRooms/{roomId} {
+      allow get: if isSignedIn()
+        && isValidId(roomId)
+        && request.auth.uid in existing().participantUids;
+      allow list: if isSignedIn()
+        && request.auth.uid in resource.data.participantUids;
+
+      allow create: if isVerifiedUser()
+        && isValidId(roomId)
+        && isValidChatRoom(incoming())
+        && incoming().initiatorUid == request.auth.uid
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(roomId)
+        && existing().status == 'active'
+        && request.auth.uid in existing().participantUids
+        && isValidChatRoom(incoming())
+        && incoming().postId == existing().postId
+        && incoming().initiatorUid == existing().initiatorUid
+        && incoming().peerUid == existing().peerUid
+        && incoming().participantUids == existing().participantUids
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action A: Update last message preview while room is active
+          (
+            incoming().status == 'active'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['lastMessage', 'updatedAt'])
+          )
+          // Action B: Close chat room (terminal state)
+          || (
+            incoming().status == 'closed'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+
+      // Chat Room Messages Subcollection
+      match /messages/{messageId} {
+        allow get: if isSignedIn()
+          && isValidId(roomId)
+          && isValidId(messageId)
+          && request.auth.uid in get(/databases/$(database)/documents/chatRooms/$(roomId)).data.participantUids;
+        allow list: if isSignedIn()
+          && request.auth.uid in resource.data.participantUids;
+
+        allow create: if isVerifiedUser()
+          && isValidId(roomId)
+          && isValidId(messageId)
+          && isValidChatMessage(incoming(), roomId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/chatRooms/$(roomId))
+          && get(/databases/$(database)/documents/chatRooms/$(roomId)).data.status == 'active'
+          && request.auth.uid in get(/databases/$(database)/documents/chatRooms/$(roomId)).data.participantUids
+          && incoming().participantUids == get(/databases/$(database)/documents/chatRooms/$(roomId)).data.participantUids;
+      }
+    }
+  }
+}
